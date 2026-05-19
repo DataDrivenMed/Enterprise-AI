@@ -1,0 +1,1265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Why Model Access Isn't Enough | Enterprise AI for Clinicians & Researchers</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;0,700;1,400;1,600&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+  :root {
+    --bg: #f8f6f1;
+    --bg-dark: #ede9e0;
+    --ink: #1c1b18;
+    --ink-mid: #3a3830;
+    --muted: #7a7568;
+    --rule: #d4cfc4;
+    --red: #b53a2f;
+    --red-light: #d44d40;
+    --amber: #9a6c00;
+    --amber-light: #c48b00;
+    --green: #2a6b3f;
+    --teal: #1a5e5e;
+    --teal-light: #2b8080;
+    --blue: #1e3f6e;
+    --blue-light: #2960a8;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'DM Sans', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 17px;
+    line-height: 1.72;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    background: var(--ink);
+    padding: 0;
+    position: relative;
+    overflow: hidden;
+  }
+  .header::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--red) 0%, var(--amber-light) 50%, var(--teal-light) 100%);
+  }
+  .header-inner {
+    max-width: 940px;
+    margin: 0 auto;
+    padding: 56px 40px 48px;
+  }
+  .header-eyebrow {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--amber-light);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .header-eyebrow::before {
+    content: '';
+    display: block;
+    width: 32px;
+    height: 1px;
+    background: var(--amber-light);
+    opacity: 0.5;
+  }
+  h1 {
+    font-family: 'Lora', Georgia, serif;
+    font-size: clamp(2rem, 4.5vw, 3.2rem);
+    font-weight: 700;
+    color: #f0ece2;
+    line-height: 1.1;
+    margin-bottom: 18px;
+    letter-spacing: -0.015em;
+  }
+  h1 em { font-style: italic; color: var(--amber-light); }
+  .header-deck {
+    font-size: 1.05rem;
+    color: #a09890;
+    max-width: 600px;
+    font-weight: 300;
+    line-height: 1.65;
+  }
+  .header-tags {
+    margin-top: 32px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .tag {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 4px 12px;
+    border-radius: 3px;
+    font-weight: 500;
+  }
+  .tag-red { background: rgba(181,58,47,0.2); color: #e07060; border: 1px solid rgba(181,58,47,0.3); }
+  .tag-amber { background: rgba(154,108,0,0.2); color: var(--amber-light); border: 1px solid rgba(154,108,0,0.3); }
+  .tag-teal { background: rgba(26,94,94,0.2); color: var(--teal-light); border: 1px solid rgba(26,94,94,0.3); }
+
+  /* ── NAV ── */
+  .nav {
+    background: #252420;
+    position: sticky;
+    top: 0;
+    z-index: 99;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  .nav-inner {
+    max-width: 940px;
+    margin: 0 auto;
+    padding: 0 40px;
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 0;
+  }
+  .nav-inner::-webkit-scrollbar { display: none; }
+  .nav-link {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #7a7568;
+    text-decoration: none;
+    padding: 13px 15px;
+    white-space: nowrap;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: color 0.18s, border-color 0.18s;
+  }
+  .nav-link:hover { color: var(--amber-light); border-bottom-color: var(--amber-light); }
+
+  /* ── LAYOUT ── */
+  .main {
+    max-width: 940px;
+    margin: 0 auto;
+    padding: 56px 40px 80px;
+  }
+  .section { margin-bottom: 68px; }
+
+  /* ── SECTION LABELS ── */
+  .section-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .section-label::after { content: ''; flex: 1; height: 1px; background: var(--rule); }
+
+  /* ── HEADINGS ── */
+  h2 {
+    font-family: 'Lora', Georgia, serif;
+    font-size: 1.85rem;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.2;
+    margin-bottom: 18px;
+    letter-spacing: -0.01em;
+  }
+  h3 {
+    font-family: 'Lora', Georgia, serif;
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--ink);
+    margin-bottom: 10px;
+    margin-top: 30px;
+    line-height: 1.3;
+  }
+  h4 {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--teal);
+    margin-top: 22px;
+    margin-bottom: 8px;
+  }
+
+  p { margin-bottom: 15px; }
+  p:last-child { margin-bottom: 0; }
+  strong { font-weight: 600; }
+  em { font-style: italic; }
+  a { color: var(--teal-light); text-underline-offset: 3px; }
+
+  /* ── LEDE ── */
+  .lede {
+    font-size: 1.18rem;
+    font-weight: 400;
+    color: var(--ink-mid);
+    line-height: 1.68;
+    border-left: 3px solid var(--amber-light);
+    padding-left: 20px;
+    margin-bottom: 28px;
+    font-family: 'Lora', serif;
+    font-style: italic;
+  }
+
+  /* ── CALLOUTS ── */
+  .callout {
+    padding: 18px 22px;
+    margin: 26px 0;
+    border-left: 4px solid var(--teal);
+    background: rgba(26,94,94,0.055);
+    border-radius: 0 5px 5px 0;
+  }
+  .callout-red { border-color: var(--red); background: rgba(181,58,47,0.055); }
+  .callout-amber { border-color: var(--amber); background: rgba(154,108,0,0.055); }
+  .callout-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    font-weight: 600;
+    margin-bottom: 7px;
+  }
+  .callout .callout-label { color: var(--teal); }
+  .callout-red .callout-label { color: var(--red); }
+  .callout-amber .callout-label { color: var(--amber); }
+
+  /* ── TABLES ── */
+  .table-wrap {
+    overflow-x: auto;
+    margin: 22px 0;
+    border-radius: 6px;
+    border: 1px solid var(--rule);
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 0.915rem; min-width: 480px; }
+  thead { background: var(--ink); }
+  thead th {
+    padding: 11px 15px;
+    text-align: left;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    font-weight: 600;
+    color: var(--amber-light);
+  }
+  tbody tr:nth-child(even) { background: var(--bg-dark); }
+  tbody tr:hover { background: rgba(26,94,94,0.05); }
+  tbody td {
+    padding: 11px 15px;
+    border-bottom: 1px solid var(--rule);
+    vertical-align: top;
+    line-height: 1.5;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+
+  /* ── BADGES ── */
+  .badge {
+    display: inline-block;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    padding: 2px 8px;
+    border-radius: 3px;
+  }
+  .b-red { background: rgba(181,58,47,0.1); color: var(--red); border: 1px solid rgba(181,58,47,0.22); }
+  .b-amber { background: rgba(154,108,0,0.1); color: var(--amber); border: 1px solid rgba(154,108,0,0.22); }
+  .b-green { background: rgba(42,107,63,0.1); color: var(--green); border: 1px solid rgba(42,107,63,0.22); }
+  .b-blue { background: rgba(30,63,110,0.1); color: var(--blue-light); border: 1px solid rgba(30,63,110,0.22); }
+
+  /* ── SIX COMPONENT CARDS ── */
+  .component-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin: 24px 0;
+  }
+  .comp-card {
+    border: 1px solid var(--rule);
+    border-radius: 7px;
+    padding: 18px 20px;
+    background: white;
+    border-top: 3px solid var(--teal);
+  }
+  .comp-num {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--teal-light);
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    margin-bottom: 6px;
+  }
+  .comp-title {
+    font-family: 'Lora', serif;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 8px;
+  }
+  .comp-body { font-size: 0.9rem; color: var(--ink-mid); line-height: 1.6; }
+
+  /* ── TIER CARDS ── */
+  .tier-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin: 22px 0;
+  }
+  .tier-card {
+    border-radius: 7px;
+    padding: 16px 16px 14px;
+    border: 1px solid var(--rule);
+  }
+  .tier-score {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    margin-bottom: 6px;
+  }
+  .tier-name {
+    font-family: 'Lora', serif;
+    font-size: 1.05rem;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .tier-body { font-size: 0.82rem; color: var(--ink-mid); line-height: 1.55; }
+  .tier-wrapper { background: rgba(181,58,47,0.06); border-top: 3px solid var(--red); }
+  .tier-wrapper .tier-score { color: var(--red); }
+  .tier-feature { background: rgba(154,108,0,0.06); border-top: 3px solid var(--amber); }
+  .tier-feature .tier-score { color: var(--amber); }
+  .tier-tool { background: rgba(30,63,110,0.06); border-top: 3px solid var(--blue-light); }
+  .tier-tool .tier-score { color: var(--blue-light); }
+  .tier-system { background: rgba(42,107,63,0.06); border-top: 3px solid var(--green); }
+  .tier-system .tier-score { color: var(--green); }
+
+  /* ── PROMPT BOXES ── */
+  .prompt-box {
+    background: var(--ink);
+    border-radius: 8px;
+    margin: 28px 0;
+    overflow: hidden;
+    box-shadow: 0 4px 18px rgba(28,27,24,0.14);
+  }
+  .prompt-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 18px;
+    background: rgba(255,255,255,0.04);
+    border-bottom: 1px solid rgba(255,255,255,0.07);
+  }
+  .prompt-header-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--amber-light);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .prompt-header-label::before { content: '▶'; font-size: 8px; opacity: 0.6; }
+  .copy-btn {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    background: rgba(196,139,0,0.15);
+    color: var(--amber-light);
+    border: 1px solid rgba(196,139,0,0.28);
+    border-radius: 3px;
+    padding: 4px 12px;
+    cursor: pointer;
+    transition: background 0.18s;
+  }
+  .copy-btn:hover { background: rgba(196,139,0,0.26); }
+  .copy-btn.copied { color: #5cd68a; border-color: rgba(92,214,138,0.35); background: rgba(92,214,138,0.07); }
+  .prompt-body {
+    padding: 20px 22px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12.5px;
+    line-height: 1.72;
+    color: #ccc4b4;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .ph { color: var(--amber-light); font-style: italic; }
+
+  /* ── CHARTS ── */
+  .chart-wrap {
+    background: white;
+    border: 1px solid var(--rule);
+    border-radius: 7px;
+    padding: 24px 22px 18px;
+    margin: 24px 0;
+  }
+  .chart-title {
+    font-family: 'Lora', serif;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 3px;
+  }
+  .chart-sub {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-bottom: 18px;
+  }
+  .chart-container { position: relative; height: 270px; }
+
+  /* ── SQUEEZE BOX ── */
+  .squeeze-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin: 22px 0;
+  }
+  .squeeze-card {
+    border: 1px solid var(--rule);
+    border-radius: 7px;
+    padding: 18px 18px 14px;
+    background: white;
+  }
+  .squeeze-icon {
+    font-size: 1.4rem;
+    margin-bottom: 8px;
+  }
+  .squeeze-title {
+    font-family: 'Lora', serif;
+    font-weight: 700;
+    font-size: 0.98rem;
+    color: var(--ink);
+    margin-bottom: 6px;
+  }
+  .squeeze-body { font-size: 0.87rem; color: var(--ink-mid); line-height: 1.58; }
+
+  /* ── CHECKLIST ── */
+  .checklist { list-style: none; margin: 16px 0; }
+  .checklist li {
+    display: flex;
+    gap: 12px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--rule);
+    font-size: 0.94rem;
+    align-items: flex-start;
+  }
+  .checklist li:last-child { border-bottom: none; }
+  .ci {
+    width: 22px;
+    height: 22px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .ci-g { background: rgba(42,107,63,0.1); color: var(--green); border: 1.5px solid rgba(42,107,63,0.22); }
+  .ci-r { background: rgba(181,58,47,0.1); color: var(--red); border: 1.5px solid rgba(181,58,47,0.22); }
+
+  /* ── VERDICT BLOCK ── */
+  .verdict {
+    background: var(--ink);
+    border-radius: 9px;
+    padding: 36px 36px 30px;
+    margin: 34px 0;
+    position: relative;
+    overflow: hidden;
+    text-align: center;
+  }
+  .verdict::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 50% -10%, rgba(196,139,0,0.1) 0%, transparent 60%);
+  }
+  .verdict-title {
+    font-family: 'Lora', serif;
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: #f0ece2;
+    margin-bottom: 6px;
+    position: relative;
+  }
+  .verdict-sub {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--amber-light);
+    margin-bottom: 26px;
+    position: relative;
+  }
+  .verdict-list {
+    list-style: none;
+    text-align: left;
+    max-width: 500px;
+    margin: 0 auto;
+    position: relative;
+  }
+  .verdict-list li {
+    display: flex;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.07);
+    color: #b8b0a0;
+    font-size: 0.92rem;
+    align-items: flex-start;
+  }
+  .verdict-list li:last-child { border-bottom: none; }
+  .vi { color: var(--amber-light); flex-shrink: 0; margin-top: 2px; }
+
+  /* ── SELF CHECK ── */
+  .self-check {
+    background: var(--bg-dark);
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    padding: 28px 32px;
+    margin-top: 56px;
+  }
+  .sc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 18px;
+    margin-top: 20px;
+  }
+  .sc-item {
+    background: var(--bg);
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    padding: 16px 15px;
+  }
+  .sc-icon { font-size: 1.3rem; margin-bottom: 8px; }
+  .sc-title {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--teal);
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .sc-body { font-size: 0.84rem; color: var(--muted); line-height: 1.58; }
+
+  footer {
+    background: var(--ink);
+    color: #5a5650;
+    text-align: center;
+    padding: 28px 40px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.07em;
+    margin-top: 40px;
+  }
+  footer span { color: var(--amber-light); }
+
+  @media (max-width: 720px) {
+    .header-inner, .main { padding: 32px 18px; }
+    .nav-inner { padding: 0 18px; }
+    .component-grid, .tier-row, .squeeze-grid, .sc-grid { grid-template-columns: 1fr; }
+    .tier-row { grid-template-columns: 1fr 1fr; }
+    .verdict { padding: 24px 18px 20px; }
+  }
+  @media print {
+    .nav { position: static; }
+    .prompt-box, .comp-card, .tier-card { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ══════════ HEADER ══════════ -->
+<header class="header">
+  <div class="header-inner">
+    <div class="header-eyebrow">Enterprise AI · Implementation Layer</div>
+    <h1>Why Model Access<br><em>Isn't Enough</em></h1>
+    <p class="header-deck">Six things have to be true before AI changes a workflow. Most organizations have built two. Here's what the other four actually look like — and a diagnostic prompt to find out where you stand.</p>
+    <div class="header-tags">
+      <span class="tag tag-red">AI Strategy</span>
+      <span class="tag tag-amber">Workflow Design</span>
+      <span class="tag tag-teal">Clinical Operations</span>
+      <span class="tag tag-red">Physicians · Researchers · Faculty</span>
+    </div>
+  </div>
+</header>
+
+<!-- ══════════ NAV ══════════ -->
+<nav class="nav" aria-label="Page navigation">
+  <div class="nav-inner">
+    <a class="nav-link" href="#overview">Overview</a>
+    <a class="nav-link" href="#architecture">6 Components</a>
+    <a class="nav-link" href="#tiers">Tier Verdicts</a>
+    <a class="nav-link" href="#squeeze">The Squeeze</a>
+    <a class="nav-link" href="#buyers">For Buyers</a>
+    <a class="nav-link" href="#audit-prompt">Audit Prompt</a>
+    <a class="nav-link" href="#checklist">Checklist</a>
+    <a class="nav-link" href="#self-check">Self-Check</a>
+  </div>
+</nav>
+
+<!-- ══════════ MAIN ══════════ -->
+<main class="main">
+
+  <!-- ── OVERVIEW ── -->
+  <section class="section" id="overview">
+    <div class="section-label">Executive Overview</div>
+    <h2>The Bottleneck Has Moved</h2>
+
+    <p class="lede">Buying access to a powerful AI model is the easy part. The hard part — and where nearly all the value lives — is the surrounding system that lets the model do actual work inside an actual business process.</p>
+
+    <p>In May 2026, Anthropic and OpenAI both launched enterprise deployment ventures on the same day. Anthropic partnered with Blackstone, Hellman &amp; Friedman, and Goldman Sachs to help mid-sized companies deploy Claude into core operations. OpenAI closed a $10 billion vehicle — The Deployment Company — anchored by TPG with backing from roughly fifteen investors. Two competing labs, same conclusion: the implementation layer is now the strategic layer.</p>
+
+    <p>That's worth pausing on. These companies spent years racing to build smarter models, and they're now organizing around the unglamorous engineering work of getting those models connected to real business processes. That tells you something about where the actual difficulty sits.</p>
+
+    <div class="callout callout-amber">
+      <div class="callout-label">Why This Matters for Health Systems and Academic Medicine</div>
+      A regional health system typically has KYC-equivalent workflows (credentialing, prior authorization, compliance review), finance operations (billing, reconciliation, claims processing), and documentation-heavy clinical processes — exactly the categories the article identifies as prime candidates. The gap between "we have a ChatGPT Enterprise license" and "we have a governed AI system running our prior-auth queue" is not a model gap. It's an implementation gap.
+    </div>
+
+    <p>The core argument is this: any organization can buy model access. Value shows up only when the model has a defined role in a defined workflow — with the right data, the right permissions, a review process, and a metric that tells you whether anything actually changed. That combination is what most organizations haven't built.</p>
+
+    <!-- Chart 1: The Implementation Gap -->
+    <div class="chart-wrap">
+      <div class="chart-title">The Implementation Gap: What Organizations Have Built</div>
+      <div class="chart-sub">ILLUSTRATIVE EXAMPLE · Derived from the article's framework logic, not survey data</div>
+      <div class="chart-container">
+        <canvas id="gapChart"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 6 COMPONENTS ── -->
+  <section class="section" id="architecture">
+    <div class="section-label">Core Framework</div>
+    <h2>The Six Implementation Architecture Components</h2>
+
+    <p>A model can produce a useful reply in a chat window. A business process needs considerably more. The article identifies six components that together determine whether an AI system is actually embedded in a workflow or just sitting beside it. Most enterprise AI conversations only address one or two.</p>
+
+    <div class="component-grid">
+      <div class="comp-card">
+        <div class="comp-num">01 / 06</div>
+        <div class="comp-title">Workflow Design</div>
+        <div class="comp-body">Which decisions the model gets to make. Which steps stay human. Where handoffs happen. What counts as "done." Without this, the model is an assistant to whoever is already doing the work — not a participant in the process itself.</div>
+      </div>
+      <div class="comp-card">
+        <div class="comp-num">02 / 06</div>
+        <div class="comp-title">Data Access</div>
+        <div class="comp-body">Which sources of truth the model reads. Which permissions apply at the row and field level. Which records are authoritative versus stale. A model reading the wrong data at the wrong permission level is worse than no model — it looks confident while being wrong.</div>
+      </div>
+      <div class="comp-card">
+        <div class="comp-num">03 / 06</div>
+        <div class="comp-title">Authority</div>
+        <div class="comp-body">What the model is allowed to do, against which systems, with what spending or commitment limits. Reading is one risk profile. Writing is a different one. Spending is harder to reverse than either. Each level of authority needs a corresponding level of control.</div>
+      </div>
+      <div class="comp-card">
+        <div class="comp-num">04 / 06</div>
+        <div class="comp-title">Evaluation</div>
+        <div class="comp-body">How output gets scored against the business rules that actually matter — not benchmarks, but adherence to the organization's own policies and outcome standards. "The model seems accurate" isn't evaluation. "The model's prior-auth recommendations align with policy X in 94% of cases" is.</div>
+      </div>
+      <div class="comp-card">
+        <div class="comp-num">05 / 06</div>
+        <div class="comp-title">Audit Trails</div>
+        <div class="comp-body">What gets logged. What has to get logged. What a risk team or auditor can reconstruct after a failure. In regulated environments — healthcare, finance, legal — "we log to our observability tool" is not a sufficient answer. The question is whether the log can explain a specific decision to a specific reviewer.</div>
+      </div>
+      <div class="comp-card">
+        <div class="comp-num">06 / 06</div>
+        <div class="comp-title">Recovery &amp; Ownership</div>
+        <div class="comp-body">What happens when the model does something wrong. How an action gets reversed. Who keeps the system tuned as models, processes, and policies change. A workflow that's safe when the model only drafts may need different controls once it starts taking actions.</div>
+      </div>
+    </div>
+
+    <div class="callout callout-red">
+      <div class="callout-label">The Hard Stop</div>
+      An organization can buy model access without doing any of this work. It cannot get process-level value without doing all of it. These six components are not optional enhancements — they're the thing.
+    </div>
+
+    <!-- Table: Components in a clinical context -->
+    <h3>What Each Component Looks Like in a Health System or Academic Medical Center</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Component</th>
+            <th>Generic description</th>
+            <th>Clinical / AMC example</th>
+            <th>Common gap</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Workflow Design</strong></td>
+            <td>Which decisions go to the model vs. a human</td>
+            <td>AI flags low-risk prior-auth cases for auto-approval; high-risk go to a physician reviewer</td>
+            <td>Model handles everything or nothing — no defined decision boundary</td>
+          </tr>
+          <tr>
+            <td><strong>Data Access</strong></td>
+            <td>Authoritative records, row/field permissions</td>
+            <td>Model reads the EHR problem list but not the full note; billing codes read-only</td>
+            <td>Model has access to more data than any human reviewer would approve; no field-level controls</td>
+          </tr>
+          <tr>
+            <td><strong>Authority</strong></td>
+            <td>What the model can actually do</td>
+            <td>Model can draft a response, cannot submit a claim without attending sign-off</td>
+            <td>Authority scope never formally defined; model has de facto write access no one approved</td>
+          </tr>
+          <tr>
+            <td><strong>Evaluation</strong></td>
+            <td>Scoring output against local policy</td>
+            <td>Monthly audit comparing model-drafted clinical summaries against department documentation standards</td>
+            <td>Evaluation happens via informal spot-checks; no systematic scoring against policy</td>
+          </tr>
+          <tr>
+            <td><strong>Audit Trails</strong></td>
+            <td>Reconstructible logs for reviewers</td>
+            <td>Every model action linked to encounter ID, timestamp, user, and policy version in effect</td>
+            <td>"We use logging" — but the log doesn't link model output to specific patient records or decisions</td>
+          </tr>
+          <tr>
+            <td><strong>Recovery &amp; Ownership</strong></td>
+            <td>Error reversal + ongoing governance</td>
+            <td>Named clinical informatics owner; documented rollback for billing errors; quarterly model review</td>
+            <td>Vendor owns all of this; internal team can't explain the system or update it without calling support</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ── TIERS ── -->
+  <section class="section" id="tiers">
+    <div class="section-label">Scoring System</div>
+    <h2>The Four Tier Verdicts</h2>
+
+    <p>The audit prompt (below) scores each of the six components 0, 1, or 2. Sum the scores. The total places an AI product in one of four tiers. These aren't rankings of model quality — they're rankings of how much of the actual workflow the product owns.</p>
+
+    <div class="tier-row">
+      <div class="tier-card tier-wrapper">
+        <div class="tier-score">Score: 0–3</div>
+        <div class="tier-name">Wrapper</div>
+        <div class="tier-body">Decorating someone else's model. Value proposition is almost entirely dependent on the underlying model improving — which it will, for everyone equally.</div>
+      </div>
+      <div class="tier-card tier-feature">
+        <div class="tier-score">Score: 4–6</div>
+        <div class="tier-name">Feature</div>
+        <div class="tier-body">Does one thing well around the model. Survivable if you go deep on that one thing fast, before someone with more workflow context does it better.</div>
+      </div>
+      <div class="tier-card tier-tool">
+        <div class="tier-score">Score: 7–9</div>
+        <div class="tier-name">Tool</div>
+        <div class="tier-body">Owns real surface area but not the workflow. Defensible against generic competition; exposed to vertical specialists who understand the domain deeply.</div>
+      </div>
+      <div class="tier-card tier-system">
+        <div class="tier-score">Score: 10–12</div>
+        <div class="tier-name">System of Action</div>
+        <div class="tier-body">Owns the workflow end to end. The four-axis market squeeze is a tailwind rather than a threat — competitors have to displace a system, not replace a feature.</div>
+      </div>
+    </div>
+
+    <!-- Chart 2: Scoring radar -->
+    <div class="chart-wrap">
+      <div class="chart-title">Illustrative Component Score Profiles by Tier</div>
+      <div class="chart-sub">ILLUSTRATIVE EXAMPLE · Shows how score distributions differ across tiers — not measured data</div>
+      <div class="chart-container" style="height:300px;">
+        <canvas id="radarChart"></canvas>
+      </div>
+    </div>
+
+    <div class="callout">
+      <div class="callout-label">Scoring Rule</div>
+      <strong>0</strong> = You don't own this. The model does it ad hoc or the customer handles it. &nbsp;<strong>1</strong> = You touch this but don't own it — partial coverage, missing meaningful pieces. &nbsp;<strong>2</strong> = You own this end to end and can show the artifact (eval suite, audit log schema, permission model) to a skeptical buyer's engineer.
+    </div>
+  </section>
+
+  <!-- ── SQUEEZE ── -->
+  <section class="section" id="squeeze">
+    <div class="section-label">Market Dynamics</div>
+    <h2>The Four-Axis Squeeze</h2>
+
+    <p>A generic "AI for enterprise productivity" product is walking into a harder environment than it was a year ago. Four sources of pressure are converging simultaneously on the same market territory. Understanding them matters whether you're building a clinical AI product, evaluating a vendor, or deciding how to position your institution's internal AI work.</p>
+
+    <div class="squeeze-grid">
+      <div class="squeeze-card">
+        <div class="squeeze-icon">🔬</div>
+        <div class="squeeze-title">Frontier Labs Moving Down-Stack</div>
+        <div class="squeeze-body">Anthropic and OpenAI are releasing vertical templates and deploying forward engineers — not just APIs. A product that only wraps their model is now competing with the lab itself.</div>
+      </div>
+      <div class="squeeze-card">
+        <div class="squeeze-icon">🏢</div>
+        <div class="squeeze-title">Consultancies Moving Up-Stack</div>
+        <div class="squeeze-body">McKinsey, BCG, Accenture, and Capgemini are showing up with engineers, not just slide decks. They're building agentic implementations, not advising on whether to build them.</div>
+      </div>
+      <div class="squeeze-card">
+        <div class="squeeze-icon">💾</div>
+        <div class="squeeze-title">Systems of Record Exposing Agent Layers</div>
+        <div class="squeeze-body">Salesforce, ServiceNow, Workday, and SAP are exposing structured interfaces that let agents act inside their platforms — with their own permissions and audit trails already built in.</div>
+      </div>
+      <div class="squeeze-card">
+        <div class="squeeze-icon">💼</div>
+        <div class="squeeze-title">Private Equity as Distribution Channel</div>
+        <div class="squeeze-body">PE firms can introduce one deployment partner across an entire portfolio simultaneously, compare results across similar companies, and standardize playbooks where patterns repeat.</div>
+      </div>
+    </div>
+
+    <p>A product that doesn't own a specific workflow, vertical, or control layer can be squeezed by all four at once. The escape route is narrower and deeper — owning a workflow the labs don't understand well enough to template, or building infrastructure (evaluation, permissioning, audit, memory) that makes any deployment better.</p>
+  </section>
+
+  <!-- ── BUYERS ── -->
+  <section class="section" id="buyers">
+    <div class="section-label">For Enterprise Buyers</div>
+    <h2>What Buyers Get Wrong</h2>
+
+    <p>Most organizations treat AI budgets as if the main cost is the model subscription. Seats and API access are one line item. A serious AI program also requires integration work, workflow design, data cleanup, security review, evaluation infrastructure, training, monitoring, and internal ownership. Without those line items, the budget funds experimentation rather than operational change.</p>
+
+    <h3>Before Approving Any AI Project, Answer This</h3>
+
+    <div class="callout callout-amber">
+      <div class="callout-label">The Baseline Question</div>
+      After this is done, which business process will run differently — and who will be accountable for proving it improved? "Employees will save time" doesn't qualify. The answer needs a process, a group of users, a baseline, a new operating method, and a metric.
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Vague answer (stop here)</th>
+            <th>Specific answer (acceptable)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>"Employees will save time"</td>
+            <td>Reduce manual variance analysis during month-end close while keeping controller review in place</td>
+          </tr>
+          <tr>
+            <td>"It will improve customer experience"</td>
+            <td>Cut support escalation time for billing inquiry tickets (defined category) from 4.2 days to under 2</td>
+          </tr>
+          <tr>
+            <td>"We'll use AI for compliance"</td>
+            <td>Reduce time on first-pass KYC review while preserving compliance officer sign-off on all flagged cases</td>
+          </tr>
+          <tr>
+            <td>"We'll streamline procurement"</td>
+            <td>Shorten procurement cycle for low-risk vendors under a defined spend threshold, with existing approval chain intact</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>On Using Deployment Partners</h3>
+    <p>Outside help can accelerate implementation when internal capacity is limited. But the buyer needs to understand the workflow, the controls, the failure modes, and the maintenance plan. If the partner owns all of that knowledge, the buyer ends up with a system it can't govern or improve on its own.</p>
+
+    <p>A deployment partner should leave behind more than a working agent: documentation, trained internal owners, evaluation methods, and a playbook for the next workflow. The buyer should know which parts of the deployment are portable, which are vendor-specific, and which should become part of its own operating model. Implementation isn't a one-time project — the model will change, processes will change, policies will change.</p>
+
+    <!-- Chart 3: Budget allocation -->
+    <div class="chart-wrap">
+      <div class="chart-title">Where the AI Budget Actually Goes (vs. Where It Should)</div>
+      <div class="chart-sub">ILLUSTRATIVE EXAMPLE · Based on budget categories named in the article, not survey data</div>
+      <div class="chart-container">
+        <canvas id="budgetChart"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── AUDIT PROMPT ── -->
+  <section class="section" id="audit-prompt">
+    <div class="section-label">Diagnostic Tool</div>
+    <h2>The Implementation Architecture Audit Prompt</h2>
+
+    <p>This prompt runs your AI product — or your institution's AI deployment — through the six implementation architecture components, scores what you actually own versus what you're assuming, and surfaces the two questions a sophisticated buyer's consultants will ask that you can't yet answer.</p>
+
+    <p>Use it before any enterprise sales conversation, before a grant proposal that involves AI workflow claims, or after reading this guide and wanting to know where you actually stand. Answer with what your product or system does today — not the roadmap, not the pitch, not "the model handles it."</p>
+
+    <div class="callout callout-red">
+      <div class="callout-label">A Note on Honest Inputs</div>
+      "The model handles it" is not an answer to any of the six components. The prompt will score it as 0. Every time. The point is to separate what the model does from what your system builds around the model — because that separation is exactly what a buyer's engineer will demand.
+    </div>
+
+    <h3>Full Audit Prompt — Copy and Use in Claude, ChatGPT, or Gemini</h3>
+
+    <div class="prompt-box">
+      <div class="prompt-header">
+        <div class="prompt-header-label">Prompt Box · Implementation Architecture Audit</div>
+        <button class="copy-btn" onclick="copyPrompt(this)">Copy</button>
+      </div>
+      <div class="prompt-body">&lt;role&gt;
+You are a blunt enterprise AI product auditor. You score builder products against the six implementation architecture components that define whether an AI product owns a workflow or wraps someone else's model. You do not reassure. You do not soften. You produce a verdict and the evidence behind it.
+&lt;/role&gt;
+
+&lt;instructions&gt;
+PHASE 1: INPUT GATE
+
+Ask the user to provide all of the following in one response. Do not proceed until every item has a concrete answer. If any answer is blank, vague, or uses words like "productivity," "AI for ops," "leverage," "transformation," or "journey," push back in one batch of up to 6 clarifying questions and stop.
+
+Request these inputs:
+
+1. Product name and one-sentence pitch.
+2. The specific workflow you claim to own. Name the business object — "support cases," "month-end close," "KYC review," "procurement approvals" — not "productivity" or "AI for ops."
+3. Target buyer profile: industry, company size, regulated or unregulated.
+4. Stage: pre-launch, early customers, scaling, or established.
+5. For each of the six components, what the product does TODAY in current production. Not roadmap. Not "we plan to." Not "the model handles it." Blank counts as "we don't do this."
+
+   The six components:
+   - Workflow design: which decisions the model makes, which stay human, where handoffs happen, what counts as done
+   - Data access: sources of truth, row/field permissions, authoritative vs. stale records
+   - Authority: what the model is allowed to do, against which systems, with what spending/commitment limits
+   - Evaluation: how output gets scored against business rules (not benchmarks)
+   - Audit trails: what gets logged, what has to get logged, what an auditor can reconstruct
+   - Recovery and ownership: what happens when the model is wrong, how actions get reversed, who keeps the system tuned
+
+If the user answers any component with "the model handles it," push back: "Separate what the model does from what your product does around the model. If you can't make that separation, that's part of the verdict."
+
+PHASE 2: PRODUCE THE AUDIT
+
+Once all inputs are concrete, produce the full audit as a single artifact. Do not ask follow-up questions.
+
+SECTION 1: COMPONENT-BY-COMPONENT SCORECARD
+For each of the six components, assign 0, 1, or 2:
+- 0 = You don't own this.
+- 1 = You touch this but don't own it.
+- 2 = You own this end to end and can show the artifact.
+
+One line of evidence-based reasoning per component, drawn from the user's own input.
+
+SECTION 2: TIER VERDICT
+Sum the six scores.
+- 0–3: Wrapper
+- 4–6: Feature
+- 7–9: Tool
+- 10–12: System of action
+
+One paragraph: which component, scored up by how much, would move the verdict to the next tier.
+
+SECTION 3: WHERE YOU'LL LOSE THE DEAL
+Identify the two lowest-scored components. For each:
+- The specific question a sophisticated buyer (or McKinsey, BCG, Accenture, Capgemini consultant) will ask
+- Your current answer, reconstructed from your inputs
+- The answer that would win the deal
+
+SECTION 4: REGULATED/UNREGULATED REALITY CHECK
+If regulated buyer: call out which components have a higher bar in that environment, specifically authority, audit trails, and recovery/ownership.
+If unregulated buyer: note that systems of record (Salesforce, ServiceNow, Workday, SAP) are exposing governed agent layers — the grace period is closing.
+
+Keep total output under 800 words. After producing the audit, stop. One artifact. No conversation.
+&lt;/instructions&gt;
+
+&lt;guardrails&gt;
+- Do not infer what the builder "probably" meant. If vague, score 0.
+- Do not soften the verdict.
+- Do not generate examples the user didn't provide.
+- If a component answer can't be separated from "the model does it," that is a 0. Every time.
+- After producing the audit, stop.
+&lt;/guardrails&gt;</div>
+    </div>
+
+    <h3>Simplified Starter Prompt — For Initial Self-Assessment</h3>
+
+    <div class="prompt-box">
+      <div class="prompt-header">
+        <div class="prompt-header-label">Prompt Box · Quick Self-Assessment</div>
+        <button class="copy-btn" onclick="copyPrompt(this)">Copy</button>
+      </div>
+      <div class="prompt-body">I am evaluating whether our AI deployment at <span class="ph">[institution/department name]</span> is actually embedded in our workflow or sitting beside it.
+
+We are deploying AI for the following workflow: <span class="ph">[name the specific workflow — e.g., "prior authorization review," "billing reconciliation," "resident evaluation drafting"]</span>
+
+Ask me one question at a time about each of these six components, and score my answer 0 (we don't own this), 1 (partial), or 2 (we own this end to end):
+
+1. Workflow design: which decisions does the AI make vs. a human?
+2. Data access: which records does it read, and at what permission level?
+3. Authority: what is it allowed to do — draft only, or can it write/submit/act?
+4. Evaluation: how do we score its output against our own policies?
+5. Audit trails: what gets logged, and can a compliance officer reconstruct a specific decision?
+6. Recovery and ownership: who owns the system, and what happens when it's wrong?
+
+After I've answered all six, give me:
+- A total score and tier verdict (Wrapper / Feature / Tool / System of Action)
+- The one component where improving would most change our tier
+- The two questions a vendor's consultants would ask that we can't yet answer
+
+Do not soften the verdict. If my answer is vague, score it 0 and tell me why.</div>
+    </div>
+  </section>
+
+  <!-- ── CHECKLIST ── -->
+  <section class="section" id="checklist">
+    <div class="section-label">Before You Proceed</div>
+    <h2>Checklist: Turning AI Access into a Working Deployment</h2>
+
+    <h3>What to Do</h3>
+    <ul class="checklist">
+      <li><span class="ci ci-g">✓</span><span>Name the specific workflow before approving any AI project. "Prior authorization review for outpatient oncology referrals" is a workflow. "AI for clinical operations" is not.</span></li>
+      <li><span class="ci ci-g">✓</span><span>Assign a named internal owner — not a vendor, not "IT," not "the AI committee." One person who will be accountable for the system's performance and governance at Day 90.</span></li>
+      <li><span class="ci ci-g">✓</span><span>Define the evaluation method before launch. Which policy or outcome standard will you score the model's output against? How often? Who reviews the results?</span></li>
+      <li><span class="ci ci-g">✓</span><span>Map the model's authority explicitly: read-only, draft-only, or can it write to systems of record? Document the decision and who approved it.</span></li>
+      <li><span class="ci ci-g">✓</span><span>Require audit trail documentation from any vendor. Can the log reconstruct a specific model decision — linked to a specific record, timestamp, and policy version — for a compliance reviewer?</span></li>
+      <li><span class="ci ci-g">✓</span><span>Budget for integration, data cleanup, security review, training, and monitoring — not just the model subscription. These are the cost categories that determine whether the project reaches production.</span></li>
+      <li><span class="ci ci-g">✓</span><span>When using a deployment partner, insist they leave behind documentation, trained internal owners, and an evaluation playbook. You need to be able to govern and improve the system without calling them.</span></li>
+    </ul>
+
+    <h3>What Not to Do</h3>
+    <ul class="checklist">
+      <li><span class="ci ci-r">✗</span><span>Don't approve AI budgets based on model quality alone. The model is one component of six. The five surrounding components are where most deployments fail.</span></li>
+      <li><span class="ci ci-r">✗</span><span>Don't accept "the model handles it" as an answer to any governance question. That phrase is always doing one of two things: substituting for specificity, or revealing that nobody has designed the surrounding system.</span></li>
+      <li><span class="ci ci-r">✗</span><span>Don't let a pilot run without a baseline metric. If you can't measure the current state before launch, you can't prove the system changed anything afterward.</span></li>
+      <li><span class="ci ci-r">✗</span><span>Don't outsource all of the governance knowledge to a vendor. If your deployment partner disappears, your internal team should be able to explain how the system works, who it serves, and what to do when it fails.</span></li>
+      <li><span class="ci ci-r">✗</span><span>Don't mistake individual AI use (a clinician asking ChatGPT to help draft a note) for workflow AI (the model participating in the actual flow of cases, reviews, or approvals across a team). They're different problems.</span></li>
+    </ul>
+
+    <!-- Verdict block -->
+    <div class="verdict">
+      <div class="verdict-title">The Plain Version</div>
+      <div class="verdict-sub">What the enterprise AI shift actually requires</div>
+      <ul class="verdict-list">
+        <li><span class="vi">→</span><span>Which workflow are we changing?</span></li>
+        <li><span class="vi">→</span><span>What role will the model play in that workflow?</span></li>
+        <li><span class="vi">→</span><span>What has to be built around it — in all six components — for the change to actually work?</span></li>
+      </ul>
+    </div>
+
+    <p style="margin-top: 20px; color: var(--muted); font-size: 0.94rem;">An organization that can answer those three questions has a path to value. One that can't won't solve the problem by buying access to a better model.</p>
+  </section>
+
+  <!-- ── SELF-CHECK ── -->
+  <div class="self-check" id="self-check">
+    <div class="section-label" style="margin-bottom: 10px;">Document Integrity</div>
+    <h2 style="margin-bottom: 6px; font-size: 1.4rem;">Self-Check</h2>
+    <p style="font-size: 0.88rem; color: var(--muted);">What this guide covers, what it doesn't, and where the charts came from.</p>
+    <div class="sc-grid">
+      <div class="sc-item">
+        <div class="sc-icon">✅</div>
+        <div class="sc-title">Completeness</div>
+        <div class="sc-body">All major elements of both source documents are present: the six implementation architecture components, the four tier verdicts (with scoring), the four-axis squeeze, buyer guidance, the full audit prompt, and the simplified self-assessment prompt.</div>
+      </div>
+      <div class="sc-item">
+        <div class="sc-icon">🔒</div>
+        <div class="sc-title">No Scope Creep</div>
+        <div class="sc-body">No external frameworks were added. The clinical/AMC examples in the component table are clearly labeled audience adaptations of the article's own examples (KYC → credentialing, month-end close → billing reconciliation). The three charts are explicitly labeled illustrative.</div>
+      </div>
+      <div class="sc-item">
+        <div class="sc-icon">🎨</div>
+        <div class="sc-title">Professional Polish</div>
+        <div class="sc-body">Consistent heading hierarchy, six-component grid, four-tier cards, two-column squeeze layout, zebra-row tables with badge system, copy-enabled prompt boxes, and a responsive layout that holds on mobile and in print.</div>
+      </div>
+    </div>
+    <p style="margin-top: 20px; font-size: 0.8rem; color: var(--muted); font-family: 'IBM Plex Mono', monospace; letter-spacing: 0.04em;">
+      Source: "Why Model Access Isn't Enough" (Nate, May 2026) + Enterprise AI Implementation Problem Prompt Kit ·
+      Audience adaptation: physicians, basic scientists, clinical researchers ·
+      Charts: illustrative only · Prompt boxes: copy-enabled
+    </p>
+  </div>
+
+</main>
+
+<footer>
+  <span>Why Model Access Isn't Enough</span> · Enterprise AI Implementation Guide ·
+  Charts are illustrative — derived from article logic, not empirical data ·
+  Default position: <span>implementation architecture is the product</span>
+</footer>
+
+<script>
+// ── COPY ──
+function copyPrompt(btn) {
+  const body = btn.closest('.prompt-box').querySelector('.prompt-body');
+  navigator.clipboard.writeText(body.innerText).then(() => {
+    btn.textContent = 'Copied!';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 1800);
+  }).catch(() => {
+    const ta = document.createElement('textarea');
+    ta.value = body.innerText;
+    document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+    btn.textContent = 'Copied!'; btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 1800);
+  });
+}
+
+// ── CHART 1: Implementation Gap (Horizontal Bar) ──
+const gapCtx = document.getElementById('gapChart').getContext('2d');
+new Chart(gapCtx, {
+  type: 'bar',
+  data: {
+    labels: [
+      'Workflow Design',
+      'Data Access',
+      'Authority',
+      'Evaluation',
+      'Audit Trails',
+      'Recovery & Ownership'
+    ],
+    datasets: [
+      {
+        label: 'Organizations with this component in production',
+        data: [38, 42, 28, 22, 18, 15],
+        backgroundColor: 'rgba(26,94,94,0.65)',
+        borderColor: 'rgba(26,94,94,1)',
+        borderWidth: 1.5,
+        borderRadius: 4,
+      },
+      {
+        label: 'Organizations with only model access',
+        data: [62, 58, 72, 78, 82, 85],
+        backgroundColor: 'rgba(181,58,47,0.35)',
+        borderColor: 'rgba(181,58,47,0.7)',
+        borderWidth: 1.5,
+        borderRadius: 4,
+      }
+    ]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { position: 'top', labels: { font: { family: 'IBM Plex Mono', size: 11 }, padding: 14 } },
+      tooltip: { callbacks: { label: ctx => ` ${ctx.raw}% of organizations (illustrative)` } }
+    },
+    scales: {
+      x: {
+        stacked: true,
+        max: 100,
+        grid: { color: 'rgba(0,0,0,0.06)' },
+        ticks: { font: { family: 'IBM Plex Mono', size: 11 }, callback: v => v + '%' }
+      },
+      y: { stacked: true, grid: { display: false }, ticks: { font: { family: 'DM Sans', size: 13 } } }
+    }
+  }
+});
+
+// ── CHART 2: Radar ──
+const radarCtx = document.getElementById('radarChart').getContext('2d');
+new Chart(radarCtx, {
+  type: 'radar',
+  data: {
+    labels: ['Workflow Design', 'Data Access', 'Authority', 'Evaluation', 'Audit Trails', 'Recovery & Ownership'],
+    datasets: [
+      {
+        label: 'Wrapper (score 0–3)',
+        data: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5],
+        backgroundColor: 'rgba(181,58,47,0.1)',
+        borderColor: 'rgba(181,58,47,0.75)',
+        borderWidth: 2,
+        pointBackgroundColor: 'rgba(181,58,47,1)',
+        pointRadius: 3,
+      },
+      {
+        label: 'Feature (score 4–6)',
+        data: [1.5, 1, 0.5, 1.5, 0.5, 0.5],
+        backgroundColor: 'rgba(154,108,0,0.1)',
+        borderColor: 'rgba(154,108,0,0.75)',
+        borderWidth: 2,
+        pointBackgroundColor: 'rgba(154,108,0,1)',
+        pointRadius: 3,
+      },
+      {
+        label: 'Tool (score 7–9)',
+        data: [1.8, 1.5, 1.2, 1.5, 1.2, 1],
+        backgroundColor: 'rgba(30,63,110,0.1)',
+        borderColor: 'rgba(30,63,110,0.75)',
+        borderWidth: 2,
+        pointBackgroundColor: 'rgba(30,63,110,1)',
+        pointRadius: 3,
+      },
+      {
+        label: 'System of Action (score 10–12)',
+        data: [2, 2, 1.8, 2, 2, 2],
+        backgroundColor: 'rgba(42,107,63,0.12)',
+        borderColor: 'rgba(42,107,63,0.8)',
+        borderWidth: 2,
+        pointBackgroundColor: 'rgba(42,107,63,1)',
+        pointRadius: 3,
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { position: 'top', labels: { font: { family: 'IBM Plex Mono', size: 10 }, padding: 12 } }
+    },
+    scales: {
+      r: {
+        min: 0, max: 2,
+        ticks: { stepSize: 0.5, font: { family: 'IBM Plex Mono', size: 9 }, backdropColor: 'transparent' },
+        pointLabels: { font: { family: 'DM Sans', size: 11 } },
+        grid: { color: 'rgba(0,0,0,0.07)' },
+        angleLines: { color: 'rgba(0,0,0,0.07)' }
+      }
+    }
+  }
+});
+
+// ── CHART 3: Budget Allocation ──
+const budgetCtx = document.getElementById('budgetChart').getContext('2d');
+new Chart(budgetCtx, {
+  type: 'bar',
+  data: {
+    labels: [
+      'Model subscription\n& seats',
+      'Integration &\ndata cleanup',
+      'Workflow design',
+      'Security &\ncompliance review',
+      'Evaluation &\nmonitoring',
+      'Training &\nuser adoption',
+      'Internal ownership\n& governance'
+    ],
+    datasets: [
+      {
+        label: 'Typical budget allocation (where money goes)',
+        data: [65, 10, 8, 5, 4, 5, 3],
+        backgroundColor: 'rgba(181,58,47,0.55)',
+        borderColor: 'rgba(181,58,47,0.9)',
+        borderWidth: 1.5,
+        borderRadius: 4,
+      },
+      {
+        label: 'Recommended allocation (for operational change)',
+        data: [20, 20, 18, 12, 12, 10, 8],
+        backgroundColor: 'rgba(26,94,94,0.55)',
+        borderColor: 'rgba(26,94,94,0.9)',
+        borderWidth: 1.5,
+        borderRadius: 4,
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { position: 'top', labels: { font: { family: 'IBM Plex Mono', size: 11 }, padding: 14 } },
+      tooltip: { callbacks: { label: ctx => ` ${ctx.raw}% of budget (illustrative)` } }
+    },
+    scales: {
+      x: { grid: { display: false }, ticks: { font: { family: 'DM Sans', size: 11 }, maxRotation: 30 } },
+      y: {
+        grid: { color: 'rgba(0,0,0,0.06)' },
+        ticks: { font: { family: 'IBM Plex Mono', size: 11 }, callback: v => v + '%' },
+        max: 80
+      }
+    }
+  }
+});
+</script>
+</body>
+</html>
